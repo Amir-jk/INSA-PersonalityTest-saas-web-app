@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Loader2, Search as SearchIcon, Building2, ArrowLeft, Download, FileText, FolderArchive } from "lucide-react";
+import { Loader2, Search as SearchIcon, Building2, ArrowLeft, Download, FileText, FolderArchive, FileDown } from "lucide-react";
 import {
   getResults,
   getTestCompletionStatus,
@@ -25,7 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Users, FileX, AlertCircle, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { exportUserPdf, exportOrganizationZip, exportBranchZip } from "@/services/export.service";
+import { exportUserPdf, exportOrganizationZip, exportBranchZip, exportUserReportDocx } from "@/services/export.service";
 import { useToast } from "@/hooks/use-toast";
 import {
   Select,
@@ -87,6 +87,7 @@ export default function SuperadminEmployeeTestsPage() {
   const [exportingOrgZip, setExportingOrgZip] = useState(false);
   const [exportingBranchZip, setExportingBranchZip] = useState<number | null>(null);
   const [exportingUserPdf, setExportingUserPdf] = useState<number | null>(null);
+  const [exportingUserDocx, setExportingUserDocx] = useState<number | null>(null);
   
   // Branches state for mapping branch names to IDs
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -719,6 +720,7 @@ export default function SuperadminEmployeeTestsPage() {
                         >
                           View Results
                         </Button>
+                        {/* Simple PDF export (Go fpdf) */}
                         <Button
                           onClick={async () => {
                             if (user.completed_tests_count === 0) {
@@ -756,6 +758,51 @@ export default function SuperadminEmployeeTestsPage() {
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
                             <FileText className="h-4 w-4" />
+                          )}
+                        </Button>
+                        {/* Full personality assessment report (DOCX) */}
+                        <Button
+                          onClick={async () => {
+                            if (user.completed_tests_count === 0) {
+                              toast({
+                                title: "No Results",
+                                description: "This user has not completed any tests yet.",
+                                variant: "destructive",
+                              });
+                              return;
+                            }
+                            setExportingUserDocx(user.user_id);
+                            try {
+                              await exportUserReportDocx(user.user_id);
+                              toast({
+                                title: "Report Exported",
+                                description: `Word report generated for ${user.user_name}.`,
+                              });
+                            } catch (error: any) {
+                              console.error("Error exporting DOCX report:", error);
+                              toast({
+                                title: "Export Failed",
+                                description: error.message || "Failed to generate report. Please try again.",
+                                variant: "destructive",
+                              });
+                            } finally {
+                              setExportingUserDocx(null);
+                            }
+                          }}
+                          size="sm"
+                          variant="outline"
+                          disabled={exportingUserDocx === user.user_id || user.completed_tests_count === 0}
+                          title={
+                            user.completed_tests_count === 0
+                              ? "No test results to export"
+                              : "Export full personality report (.docx)"
+                          }
+                          className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                        >
+                          {exportingUserDocx === user.user_id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <FileDown className="h-4 w-4" />
                           )}
                         </Button>
                       </div>

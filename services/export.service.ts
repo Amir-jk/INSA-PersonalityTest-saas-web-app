@@ -79,6 +79,38 @@ export const exportOrganizationZip = async (orgId: number): Promise<void> => {
 };
 
 /**
+ * Export a professionally formatted personality assessment report as DOCX.
+ * This calls the Python report microservice via the Go backend.
+ * @param userId - The user ID to generate the report for
+ */
+export const exportUserReportDocx = async (userId: number): Promise<void> => {
+  try {
+    const response = await apiClient.get<Blob>(
+      `/organization/export/user/${userId}/docx`,
+      {
+        responseType: "blob",
+      }
+    );
+
+    const filename = extractFilename(
+      response.headers["content-disposition"],
+      `user_${userId}_personality_report.docx`
+    );
+    downloadBlob(
+      response.data as BlobPart,
+      filename,
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    );
+  } catch (error: any) {
+    console.error("Error exporting user DOCX report:", error);
+    throw new Error(
+      error.response?.data?.message ||
+        "Failed to export personality report. Please try again."
+    );
+  }
+};
+
+/**
  * Export branch test results as ZIP
  * @param branchId - The branch ID to export results for
  */
